@@ -201,3 +201,106 @@ La comparaison des différentes fenêtres a montré que leur choix influence pri
 Enfin, l'application successive d'un filtre passe-bas et d'un filtre coupe-bande a permis d'atténuer plusieurs composantes indésirables du signal audio.
 
 Le résultat obtenu est satisfaisant à l'écoute, même si le choix d'une bande coupe-bande aussi large que [20, 200] Hz peut également supprimer certaines composantes vocales utiles. Une amélioration possible serait donc de rechercher une bande d'atténuation plus étroite autour de 100 Hz afin de mieux préserver le contenu audio.
+
+
+# Partie 2 – Filtres IIR
+
+## 1. Analyse des filtres
+
+Contrairement aux filtres FIR, les filtres IIR utilisent une rétroaction : le calcul de chaque nouvel échantillon de sortie dépend non seulement des échantillons d'entrée précédents, mais également des échantillons de sortie précédents.
+
+Cette caractéristique permet d'obtenir des filtres avec une bonne sélectivité en utilisant un ordre relativement faible. Cependant, elle introduit une complexité supplémentaire, notamment concernant la stabilité du filtre et sa réponse en phase.
+
+Plusieurs familles de filtres IIR ont été étudiées :
+
+<img width="1450" height="710" alt="comparaison types" src="https://github.com/user-attachments/assets/e0c26578-6352-4e43-bd8c-c2f44ffbe01a" />
+Figure 2.1 — Comparaison des types de filtres IRR.
+
+- **Butterworth** : possède une réponse en fréquence très régulière dans la bande passante, sans ondulations. Il convient lorsque l'on recherche une atténuation progressive et régulière.
+- **Chebyshev de type I** : présente des ondulations dans la bande passante et une transition plus rapide que le Butterworth.
+- **Chebyshev de type II** : présente des ondulations dans la bande coupée, mais conserve une réponse régulière dans la bande passante.
+- **Elliptique** : présente des ondulations dans les bandes passante et coupée. Il permet d'obtenir une transition très rapide entre les deux bandes.
+- **Bessel** : privilégie la régularité du retard de groupe afin de mieux préserver la forme temporelle du signal.
+
+Le choix de la famille dépend donc du compromis recherché entre sélectivité, régularité de la réponse fréquentielle et comportement en phase.
+
+
+<img width="1452" height="717" alt="retard de groupe" src="https://github.com/user-attachments/assets/cb268815-7a37-478c-afa4-896a15a89a5a" />
+Figure 2.2 — Comparaison retard de groupe.
+
+## 2. Comparaison de l'ordre des filtres
+
+L'ordre d'un filtre IIR influence directement sa sélectivité.
+
+Lorsque l'ordre augmente, la transition entre la bande passante et la bande coupée devient généralement plus rapide. Le filtre peut ainsi atténuer plus efficacement les fréquences situées autour de sa fréquence de coupure.
+
+Cependant, augmenter l'ordre entraîne également une augmentation de la complexité du filtre. Cela peut aussi accentuer certaines variations de phase et rendre la conception plus sensible.
+
+L'utilisation d'un ordre élevé n'est donc pas systématiquement nécessaire. Il faut choisir un ordre suffisant pour obtenir l'atténuation recherchée, sans augmenter inutilement la complexité du filtre.
+
+<img width="1447" height="712" alt="comparaison ordres" src="https://github.com/user-attachments/assets/b0e8b739-7e72-4902-939a-b29959867670" />
+Figure 2.3 — Comparaison des des ordres de filtres IIR.
+
+
+## 3. Application sur notre signal
+
+### 3.1. Premier filtrage : filtre passe-bas Butterworth
+
+Pour cette première application, nous avons choisi un filtre passe-bas de type Butterworth.
+
+Les paramètres utilisés sont les suivants :
+
+| Paramètre | Valeur |
+|---|---:|
+| Famille | Butterworth |
+| Type | Passe-bas |
+| Fréquence de coupure | 600 Hz |
+| Ordre | 4 |
+
+Le choix du Butterworth s'explique par sa réponse régulière dans la bande passante. L'objectif est ici d'atténuer les hautes fréquences du signal, sans rechercher une sélectivité particulièrement élevée.
+
+Un ordre 4 est donc suffisant pour obtenir le filtrage souhaité, tout en conservant une faible complexité.
+
+<img width="1416" height="707" alt="réponce_freq_1" src="https://github.com/user-attachments/assets/1d92f212-248f-45f6-bd0c-bc1eb0fdaa5a" />
+Figure 2.4 — Raiponce fréquentielle 1er filtrage.
+
+<img width="1392" height="675" alt="filtrage_1" src="https://github.com/user-attachments/assets/8b4f68f3-f0ab-4538-b452-246a1cb781cc" />
+*Figure 2.5 — Comparaison des spectres du signal original et du signal après le premier filtrage passe-bas.*
+
+### 3.2. Deuxième filtrage : filtre coupe-bande elliptique
+
+Pour la deuxième application, nous avons choisi un filtre coupe-bande elliptique afin d'atténuer la composante indésirable située autour de 100 Hz.
+
+Les paramètres utilisés sont les suivants :
+
+| Paramètre | Valeur |
+|---|---:|
+| Famille | Elliptique |
+| Type | Coupe-bande |
+| Bande coupée | 50 à 150 Hz |
+| Ordre | 10 |
+
+
+Le choix du filtre elliptique permet d'obtenir une bonne sélectivité avec un ordre relativement faible. La bande coupée a été élargie par rapport à celle utilisée précédemment avec le filtre FIR, afin de faciliter l'atténuation de la composante autour de 100 Hz.
+
+L'ordre 10 permet d'obtenir une atténuation ciblée, tout en restant nettement inférieur à l'ordre nécessaire avec le filtre FIR.
+
+Le retard de groupe varie davantage autour de la bande de coupure. Cette variation peut entraîner une modification de la forme temporelle du signal, notamment pour les composantes fréquentielles situées à proximité de la bande atténuée.
+
+<img width="1437" height="707" alt="réponce_freq_2" src="https://github.com/user-attachments/assets/d071a7f7-3765-4de2-9416-84f7c63905c9" />
+Figure 2.6 — Raiponce fréquentielle 2nd filtrage.
+
+<img width="1421" height="681" alt="filtrage_2" src="https://github.com/user-attachments/assets/6bbd2f6f-8872-40a5-8ab0-7afd3f544003" />
+Figure 2.7 — Comparaison des réponses fréquentielles des fenêtres pour un filtre coupe-bande d'ordre 2 000.
+
+# Conclusion générale
+
+L'étude des filtres FIR et IIR a permis de mettre en évidence les avantages et les limites de ces deux méthodes de filtrage.
+
+Les filtres IIR permettent généralement d'obtenir une meilleure sélectivité avec un ordre nettement plus faible. Dans notre application, le filtrage de la composante située autour de 100 Hz a ainsi pu être réalisé avec un ordre de 10, contre un ordre de 2000 pour le filtre FIR. La bande de coupure a également pu être réduite, passant de 20–200 Hz pour le FIR à 50–150 Hz pour le IIR.
+
+Cependant, les filtres IIR présentent certaines contraintes supplémentaires, notamment concernant leur stabilité et leur réponse en phase. Leur mise en œuvre nécessite donc de prendre en compte ces caractéristiques lors de la conception.
+
+Malgré les meilleures performances fréquentielles obtenues avec les filtres IIR et leur complexité de calcul réduite, le résultat sonore obtenu avec la méthode FIR reste plus satisfaisant dans notre cas d'utilisation.
+
+Le choix entre FIR et IIR dépend donc des objectifs recherchés : les filtres IIR sont particulièrement intéressants lorsque l'on souhaite obtenir une forte sélectivité avec un ordre faible, tandis que les filtres FIR peuvent être préférables lorsque la qualité du signal filtré et la maîtrise de la réponse en phase sont prioritaires.
